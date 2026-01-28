@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pollinations Studio (Unofficial)</title>
+  <style>
+    :root { --bg:#0b0f17; --panel:#101827; --muted:#8aa0b6; --text:#e6eef7; --border:#1f2b3d; --accent:#4aa3ff; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial; background:var(--bg); color:var(--text); }
+    header { padding:18px 16px; border-bottom:1px solid var(--border); background:rgba(16,24,39,.6); backdrop-filter: blur(10px); position:sticky; top:0; z-index:10; }
+    .wrap { max-width:1100px; margin:0 auto; }
+    h1 { font-size:16px; margin:0 0 8px; letter-spacing:.2px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+    .badge { font-size:12px; color:var(--muted); border:1px solid var(--border); padding:6px 10px; border-radius:999px; }
+    main { padding:16px; }
+    .grid { display:grid; grid-template-columns: 1.1fr .9fr; gap:14px; }
+    @media (max-width: 980px){ .grid { grid-template-columns: 1fr; } }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px; }
+    .tabs { display:flex; gap:8px; margin:0 0 12px; }
+    .tab { padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer; }
+    .tab.active { background:#12223a; border-color:#23476f; }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 6px; }
+    input, select, textarea { width:100%; border:1px solid var(--border); background:#0f1726; color:var(--text); border-radius:10px; padding:10px 10px; outline:none; }
+    textarea { min-height:96px; resize:vertical; }
+    .two { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .three { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; }
+    @media (max-width: 640px){ .two,.three { grid-template-columns: 1fr; } }
+    .btnbar { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+    button.primary { background:var(--accent); border:none; color:#051221; padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:700; }
+    button.ghost { background:transparent; border:1px solid var(--border); color:var(--text); padding:10px 12px; border-radius:10px; cursor:pointer; }
+    button.danger { background:#ff4a4a; border:none; color:#1b0505; padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:700; }
+    .small { font-size:12px; color:var(--muted); line-height:1.35; }
+    .out { display:flex; flex-direction:column; gap:10px; }
+    .preview { width:100%; border-radius:12px; border:1px solid var(--border); background:#0a111f; overflow:hidden; }
+    img, video { display:block; width:100%; height:auto; }
+    .k { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; font-size:12px; color:#cfe2ff; word-break:break-all; }
+    .list { display:flex; flex-direction:column; gap:10px; }
+    .item { border:1px solid var(--border); background:#0f1726; border-radius:12px; padding:10px; }
+    .item .top { display:flex; gap:10px; justify-content:space-between; align-items:flex-start; }
+    .item .meta { font-size:12px; color:var(--muted); }
+    .item .actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+    .warn { border-left:4px solid #ffcc00; padding:10px 12px; background:#14121a; border-radius:10px; }
+    .ok { border-left:4px solid #5dff7a; padding:10px 12px; background:#0f1a14; border-radius:10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Pollinations Studio (Unofficial) — image & video generator</h1>
+      <div class="row">
+        <span class="badge">Uses gen.pollinations.ai</span>
+        <span class="badge">Model-aware UI</span>
+        <span class="badge">History + Regenerate</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <section class="card">
+        <div class="tabs">
+          <button id="tabImage" class="tab active">Image</button>
+          <button id="tabVideo" class="tab">Video</button>
+          <button id="tabLibrary" class="tab">Library</button>
+        </div>
+
+        <div id="panelCommon" class="warn small">
+          <b>Security note:</b> don’t paste a secret (<code>sk_</code>) key into a public site. For local testing, this page stores your key in <b>localStorage</b> on your machine only.
+        </div>
+
+        <label>API key (optional)</label>
+        <input id="apiKey" placeholder="pk_... or sk_... (leave empty for anonymous)" />
+
+        <div id="panelImage">
+          <label>Prompt</label>
+          <textarea id="prompt" placeholder="Describe what you want…"></textarea>
+
+          <div class="two">
+            <div>
+              <label>Model</label>
+              <select id="model"></select>
+            </div>
+            <div>
+              <label>Seed (optional)</label>
+              <input id="seed" type="number" placeholder="e.g. 42"/>
+            </div>
+          </div>
+
+          <div id="imageControls">
+            <div class="two">
+              <div>
+                <label>Width</label>
+                <input id="width" type="number" value="1024" />
+              </div>
+              <div>
+                <label>Height</label>
+                <input id="height" type="number" value="1024" />
+              </div>
+            </div>
+
+            <div class="three">
+              <div>
+                <label><input id="safe" type="checkbox"/> Safe (strict NSFW filter)</label>
+              </div>
+              <div>
+                <label><input id="enhance" type="checkbox"/> Enhance prompt</label>
+              </div>
+              <div>
+                <label><input id="transparent" type="checkbox"/> Transparent bg</label>
+              </div>
+            </div>
+
+            <label>Reference image URL (for image-to-image / Kontext)</label>
+            <input id="imageUrl" placeholder="https://... (required for kontext)" />
+            <div class="small">Tip: if you fill this, the app will auto-switch the model to <b>kontext</b>.</div>
+          </div>
+
+          <div class="btnbar">
+            <button id="btnGenerateImage" class="primary">Generate Image</button>
+            <button id="btnCopyUrlImage" class="ghost">Copy URL</button>
+            <button id="btnSaveToLibrary" class="ghost">Save to Library</button>
+          </div>
+        </div>
+
+        <div id="panelVideo" style="display:none;">
+          <label>Prompt</label>
+          <textarea id="vPrompt" placeholder="Describe the video…"></textarea>
+
+          <div class="two">
+            <div>
+              <label>Video model</label>
+              <select id="vModel"></select>
+            </div>
+            <div>
+              <label>Guidance scale (optional)</label>
+              <input id="guidance" type="number" placeholder="e.g. 7.5" />
+            </div>
+          </div>
+
+          <div class="three">
+            <div>
+              <label>Duration (seconds)</label>
+              <input id="duration" type="number" value="6" />
+              <div id="durationHint" class="small"></div>
+            </div>
+            <div>
+              <label>Aspect ratio</label>
+              <select id="aspect">
+                <option value="">(default)</option>
+                <option value="16:9">16:9</option>
+                <option value="9:16">9:16</option>
+              </select>
+            </div>
+            <div>
+              <label><input id="audio" type="checkbox"/> Audio (Veo only)</label>
+            </div>
+          </div>
+
+          <label>Reference image URL (I2V)</label>
+          <input id="vImageUrl" placeholder="https://... (optional)" />
+
+          <div id="veoFrames">
+            <label>Veo frames (optional): first & last frame URLs</label>
+            <div class="two">
+              <input id="firstFrame" placeholder="image[0] first frame URL" />
+              <input id="lastFrame" placeholder="image[1] last frame URL" />
+            </div>
+            <div class="small">Veo supports <code>image[0]</code> (first frame) and <code>image[1]</code> (last frame interpolation). :contentReference[oaicite:6]{index=6}</div>
+          </div>
+
+          <div class="btnbar">
+            <button id="btnGenerateVideo" class="primary">Generate Video</button>
+            <button id="btnCopyUrlVideo" class="ghost">Copy URL</button>
+            <button id="btnSaveToLibraryVideo" class="ghost">Save to Library</button>
+          </div>
+        </div>
+
+        <div id="panelLibrary" style="display:none;">
+          <div class="btnbar">
+            <button id="btnExport" class="ghost">Export JSON</button>
+            <button id="btnImport" class="ghost">Import JSON</button>
+            <button id="btnClear" class="danger">Clear Library</button>
+          </div>
+          <input id="importFile" type="file" accept="application/json" style="display:none; margin-top:10px;" />
+          <div id="libList" class="list" style="margin-top:12px;"></div>
+        </div>
+      </section>
+
+      <aside class="card out">
+        <div class="ok small">
+          <b>Output</b><br/>
+          This app generates by building a URL like <code class="k">https://gen.pollinations.ai/image/&lt;prompt&gt;?...params...</code> and optionally adding <code class="k">key=...</code> :contentReference[oaicite:7]{index=7}
+        </div>
+
+        <div>
+          <label>Request URL</label>
+          <div id="reqUrl" class="k preview" style="padding:10px;">(none yet)</div>
+        </div>
+
+        <div class="preview">
+          <img id="imgOut" alt="" style="display:none;"/>
+          <video id="vidOut" controls style="display:none;"></video>
+        </div>
+
+        <div class="btnbar">
+          <button id="btnDownload" class="ghost">Download</button>
+          <button id="btnOpen" class="ghost">Open in new tab</button>
+        </div>
+
+        <div id="status" class="small"></div>
+      </aside>
+    </div>
+  </main>
+
+<script>
+  // ---- Helpers
+  const $ = (id) => document.getElementById(id);
+  const base = "https://gen.pollinations.ai";
+  const LS_KEY = "pollinations_studio_v1";
+
+  function nowISO(){ return new Date().toISOString(); }
+
+  function loadState(){
+    try { return JSON.parse(localStorage.getItem(LS_KEY)) || { key:"", library:[] }; }
+    catch { return { key:"", library:[] }; }
+  }
+  function saveState(s){ localStorage.setItem(LS_KEY, JSON.stringify(s)); }
+
+  function setStatus(msg){ $("status").textContent = msg || ""; }
+  function setReqUrl(url){ $("reqUrl").textContent = url || "(none yet)"; }
+
+  function buildUrl({prompt, model, seed, width, height, safe, enhance, transparent, guidance_scale, duration, aspectRatio, audio, imageUrl, firstFrame, lastFrame, key}) {
+    const p = encodeURIComponent(prompt.trim());
+    const u = new URL(`${base}/image/${p}`);
+    const q = u.searchParams;
+
+    if (model) q.set("model", model);
+    if (seed !== "" && seed != null) q.set("seed", String(seed));
+
+    // Image-ish params (Pollinations legacy supports these; many are still accepted on /image) :contentReference[oaicite:8]{index=8}
+    if (width) q.set("width", String(width));
+    if (height) q.set("height", String(height));
+    if (safe) q.set("safe", "true");
+    if (enhance) q.set("enhance", "true");
+    if (transparent) q.set("transparent", "true");
+
+    // Video-ish params from gen OpenAPI: duration, aspectRatio, audio, guidance_scale :contentReference[oaicite:9]{index=9}
+    if (guidance_scale !== "" && guidance_scale != null) q.set("guidance_scale", String(guidance_scale));
+    if (duration !== "" && duration != null) q.set("duration", String(duration));
+    if (aspectRatio) q.set("aspectRatio", aspectRatio);
+    if (audio) q.set("audio", "true");
+
+    // Image inputs
+    if (imageUrl) q.set("image", imageUrl);
+
+    // Veo first/last frame (image[0], image[1]) :contentReference[oaicite:10]{index=10}
+    if (firstFrame) q.set("image[0]", firstFrame);
+    if (lastFrame) q.set("image[1]", lastFrame);
+
+    // Auth via query param (browser-friendly) :contentReference[oaicite:11]{index=11}
+    if (key) q.set("key", key);
+
+    return u.toString();
+  }
+
+  function isVideoModel(m){
+    return ["veo","seedance","seedance-pro"].includes((m||"").toLowerCase());
+  }
+  function isKontext(m){
+    return (m||"").toLowerCase() === "kontext";
+  }
+
+  function showOutput(url, model){
+    const img = $("imgOut");
+    const vid = $("vidOut");
+    if (isVideoModel(model)) {
+      img.style.display = "none";
+      vid.style.display = "block";
+      vid.src = url;
+    } else {
+      vid.style.display = "none";
+      img.style.display = "block";
+      img.src = url;
+    }
+  }
+
+  async function fetchModels(){
+    // Primary: unified /image/models (returns metadata/pricing/capabilities) :contentReference[oaicite:12]{index=12}
+    // Fallback: legacy image.pollinations.ai/models exists too, but we prefer unified gateway.
+    const res = await fetch(`${base}/image/models`);
+    if (!res.ok) throw new Error("Failed to load models");
+    return await res.json();
+  }
+
+  function renderModelOptions(modelsMeta){
+    // modelsMeta is array of {name, aliases, pricing, ...}
+    const models = modelsMeta.map(x => x.name);
+
+    const imageSel = $("model");
+    const videoSel = $("vModel");
+    imageSel.innerHTML = "";
+    videoSel.innerHTML = "";
+
+    for (const m of models) {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      imageSel.appendChild(opt.cloneNode(true));
+    }
+
+    // Video models are typically veo/seedance; if missing, still allow manual
+    const videoModels = models.filter(isVideoModel);
+    const list = videoModels.length ? videoModels : ["veo","seedance","seedance-pro"];
+
+    for (const m of list) {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      videoSel.appendChild(opt);
+    }
+
+    // defaults
+    if ([...imageSel.options].some(o => o.value === "flux")) imageSel.value = "flux";
+    if ([...videoSel.options].some(o => o.value === "veo")) videoSel.value = "veo";
+  }
+
+  function updateVideoHints(){
+    const m = $("vModel").value.toLowerCase();
+    if (m === "veo") {
+      $("durationHint").textContent = "Veo: 4, 6, or 8 seconds. :contentReference[oaicite:13]{index=13}";
+      $("audio").disabled = false;
+      $("veoFrames").style.display = "block";
+      if (![4,6,8].includes(Number($("duration").value))) $("duration").value = 6;
+    } else if (m.startsWith("seedance")) {
+      $("durationHint").textContent = "Seedance: 2–10 seconds. :contentReference[oaicite:14]{index=14}";
+      $("audio").checked = false;
+      $("audio").disabled = true;
+      $("veoFrames").style.display = "none";
+      const d = Number($("duration").value);
+      if (!(d >= 2 && d <= 10)) $("duration").value = 6;
+    } else {
+      $("durationHint").textContent = "";
+      $("audio").disabled = true;
+      $("veoFrames").style.display = "none";
+    }
+  }
+
+  function maybeAutoKontext(){
+    const hasImg = ($("imageUrl").value || "").trim().length > 0;
+    if (hasImg) $("model").value = "kontext";
+  }
+
+  function getCommonKey(){
+    const k = ($("apiKey").value || "").trim();
+    return k;
+  }
+
+  function buildImageRequestUrl(){
+    const key = getCommonKey();
+    const prompt = $("prompt").value;
+    const model = $("model").value;
+    const seed = $("seed").value;
+    const width = $("width").value;
+    const height = $("height").value;
+    const safe = $("safe").checked;
+    const enhance = $("enhance").checked;
+    const transparent = $("transparent").checked;
+    const imageUrl = ($("imageUrl").value || "").trim();
+
+    if (!prompt.trim()) throw new Error("Prompt is required.");
+    if (isKontext(model) && !imageUrl) throw new Error("Kontext requires a reference image URL.");
+
+    return buildUrl({
+      prompt, model,
+      seed: seed === "" ? "" : Number(seed),
+      width: width ? Number(width) : "",
+      height: height ? Number(height) : "",
+      safe, enhance, transparent,
+      imageUrl,
+      key
+    });
+  }
+
+  function buildVideoRequestUrl(){
+    const key = getCommonKey();
+    const prompt = $("vPrompt").value;
+    const model = $("vModel").value;
+    const duration = $("duration").value;
+    const aspectRatio = $("aspect").value;
+    const audio = $("audio").checked;
+    const guidance_scale = $("guidance").value;
+    const imageUrl = ($("vImageUrl").value || "").trim();
+    const firstFrame = ($("firstFrame").value || "").trim();
+    const lastFrame = ($("lastFrame").value || "").trim();
+
+    if (!prompt.trim()) throw new Error("Prompt is required.");
+
+    return buildUrl({
+      prompt, model,
+      duration: duration === "" ? "" : Number(duration),
+      aspectRatio,
+      audio,
+      guidance_scale: guidance_scale === "" ? "" : Number(guidance_scale),
+      imageUrl,
+      firstFrame,
+      lastFrame,
+      key
+    });
+  }
+
+  function addToLibrary(entry){
+    const s = loadState();
+    s.library.unshift(entry);
+    // keep last 60
+    s.library = s.library.slice(0, 60);
+    s.key = $("apiKey").value || "";
+    saveState(s);
+    renderLibrary();
+  }
+
+  function renderLibrary(){
+    const s = loadState();
+    const el = $("libList");
+    el.innerHTML = "";
+    if (!s.library.length){
+      el.innerHTML = `<div class="small">(No items yet)</div>`;
+      return;
+    }
+    for (const item of s.library){
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = `
+        <div class="top">
+          <div>
+            <div><b>${item.type.toUpperCase()}</b> · <span class="meta">${item.model}</span></div>
+            <div class="meta">${item.createdAt}</div>
+          </div>
+          <div class="meta">${item.duration ? (item.duration + "s") : ""}</div>
+        </div>
+        <div class="meta" style="margin-top:6px;">${(item.prompt||"").slice(0,140)}${(item.prompt||"").length>140?"…":""}</div>
+        <div class="actions">
+          <button class="ghost" data-act="use" data-id="${item.id}">Use params</button>
+          <button class="ghost" data-act="regen" data-id="${item.id}">Regenerate</button>
+          <button class="ghost" data-act="open" data-id="${item.id}">Open</button>
+          <button class="ghost" data-act="download" data-id="${item.id}">Download</button>
+        </div>
+      `;
+      el.appendChild(div);
+    }
+
+    el.querySelectorAll("button[data-act]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const id = btn.getAttribute("data-id");
+        const act = btn.getAttribute("data-act");
+        const s2 = loadState();
+        const it = s2.library.find(x => x.id === id);
+        if (!it) return;
+
+        if (act === "use"){
+          if (it.type === "image"){
+            switchTab("image");
+            $("prompt").value = it.prompt || "";
+            $("model").value = it.model || "flux";
+            $("seed").value = it.seed ?? "";
+            $("width").value = it.width ?? 1024;
+            $("height").value = it.height ?? 1024;
+            $("safe").checked = !!it.safe;
+            $("enhance").checked = !!it.enhance;
+            $("transparent").checked = !!it.transparent;
+            $("imageUrl").value = it.imageUrl || "";
+          } else {
+            switchTab("video");
+            $("vPrompt").value = it.prompt || "";
+            $("vModel").value = it.model || "veo";
+            $("duration").value = it.duration ?? 6;
+            $("aspect").value = it.aspectRatio || "";
+            $("audio").checked = !!it.audio;
+            $("guidance").value = it.guidance_scale ?? "";
+            $("vImageUrl").value = it.imageUrl || "";
+            $("firstFrame").value = it.firstFrame || "";
+            $("lastFrame").value = it.lastFrame || "";
+            updateVideoHints();
+          }
+          setStatus("Loaded parameters from library.");
+        }
+
+        if (act === "regen"){
+          const url = it.requestUrl;
+          setReqUrl(url);
+          showOutput(url, it.model);
+          window.__lastUrl = url;
+          window.__lastModel = it.model;
+          setStatus("Regenerated (same URL/params).");
+        }
+
+        if (act === "open"){
+          window.open(it.requestUrl, "_blank");
+        }
+
+        if (act === "download"){
+          await downloadFromUrl(it.requestUrl, it.type === "video" ? "mp4" : "png");
+        }
+      });
+    });
+  }
+
+  async function downloadFromUrl(url, ext){
+    setStatus("Downloading…");
+    const r = await fetch(url);
+    if (!r.ok) { setStatus("Download failed."); return; }
+    const blob = await r.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `pollinations_${Date.now()}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setStatus("Downloaded.");
+  }
+
+  function switchTab(which){
+    $("tabImage").classList.toggle("active", which==="image");
+    $("tabVideo").classList.toggle("active", which==="video");
+    $("tabLibrary").classList.toggle("active", which==="library");
+    $("panelImage").style.display = which==="image" ? "block" : "none";
+    $("panelVideo").style.display = which==="video" ? "block" : "none";
+    $("panelLibrary").style.display = which==="library" ? "block" : "none";
+    if (which==="library") renderLibrary();
+  }
+
+  // ---- Wire up
+  $("tabImage").onclick = () => switchTab("image");
+  $("tabVideo").onclick = () => switchTab("video");
+  $("tabLibrary").onclick = () => switchTab("library");
+
+  $("imageUrl").addEventListener("input", maybeAutoKontext);
+  $("vModel").addEventListener("change", updateVideoHints);
+
+  $("btnGenerateImage").onclick = async () => {
+    try {
+      const url = buildImageRequestUrl();
+      setReqUrl(url);
+      showOutput(url, $("model").value);
+      window.__lastUrl = url;
+      window.__lastModel = $("model").value;
+      setStatus("Generated (loading preview)…");
+    } catch (e) { setStatus(e.message || String(e)); }
+  };
+
+  $("btnGenerateVideo").onclick = async () => {
+    try {
+      const url = buildVideoRequestUrl();
+      setReqUrl(url);
+      showOutput(url, $("vModel").value);
+      window.__lastUrl = url;
+      window.__lastModel = $("vModel").value;
+      setStatus("Generated (loading preview)…");
+    } catch (e) { setStatus(e.message || String(e)); }
+  };
+
+  $("btnCopyUrlImage").onclick = async () => {
+    const url = buildImageRequestUrl();
+    await navigator.clipboard.writeText(url);
+    setStatus("Copied URL.");
+  };
+  $("btnCopyUrlVideo").onclick = async () => {
+    const url = buildVideoRequestUrl();
+    await navigator.clipboard.writeText(url);
+    setStatus("Copied URL.");
+  };
+
+  $("btnSaveToLibrary").onclick = () => {
+    try {
+      const url = buildImageRequestUrl();
+      addToLibrary({
+        id: crypto.randomUUID(),
+        type: "image",
+        createdAt: nowISO(),
+        requestUrl: url,
+        prompt: $("prompt").value,
+        model: $("model").value,
+        seed: $("seed").value === "" ? null : Number($("seed").value),
+        width: Number($("width").value || 1024),
+        height: Number($("height").value || 1024),
+        safe: $("safe").checked,
+        enhance: $("enhance").checked,
+        transparent: $("transparent").checked,
+        imageUrl: ($("imageUrl").value || "").trim()
+      });
+      setStatus("Saved to library.");
+    } catch(e){ setStatus(e.message || String(e)); }
+  };
+
+  $("btnSaveToLibraryVideo").onclick = () => {
+    try {
+      const url = buildVideoRequestUrl();
+      addToLibrary({
+        id: crypto.randomUUID(),
+        type: "video",
+        createdAt: nowISO(),
+        requestUrl: url,
+        prompt: $("vPrompt").value,
+        model: $("vModel").value,
+        duration: Number($("duration").value || 6),
+        aspectRatio: $("aspect").value,
+        audio: $("audio").checked,
+        guidance_scale: $("guidance").value === "" ? null : Number($("guidance").value),
+        imageUrl: ($("vImageUrl").value || "").trim(),
+        firstFrame: ($("firstFrame").value || "").trim(),
+        lastFrame: ($("lastFrame").value || "").trim()
+      });
+      setStatus("Saved to library.");
+    } catch(e){ setStatus(e.message || String(e)); }
+  };
+
+  $("btnOpen").onclick = () => {
+    if (!window.__lastUrl) return setStatus("Nothing to open yet.");
+    window.open(window.__lastUrl, "_blank");
+  };
+
+  $("btnDownload").onclick = async () => {
+    if (!window.__lastUrl) return setStatus("Nothing to download yet.");
+    const ext = isVideoModel(window.__lastModel) ? "mp4" : "png";
+    await downloadFromUrl(window.__lastUrl, ext);
+  };
+
+  $("btnClear").onclick = () => {
+    const s = loadState();
+    s.library = [];
+    saveState(s);
+    renderLibrary();
+    setStatus("Library cleared.");
+  };
+
+  $("btnExport").onclick = async () => {
+    const s = loadState();
+    const blob = new Blob([JSON.stringify(s.library, null, 2)], {type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "pollinations_library.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setStatus("Exported.");
+  };
+
+  $("btnImport").onclick = () => $("importFile").click();
+  $("importFile").addEventListener("change", async (ev) => {
+    const f = ev.target.files?.[0];
+    if (!f) return;
+    const txt = await f.text();
+    try {
+      const data = JSON.parse(txt);
+      if (!Array.isArray(data)) throw new Error("JSON must be an array of library items.");
+      const s = loadState();
+      s.library = [...data, ...s.library].slice(0, 60);
+      saveState(s);
+      renderLibrary();
+      setStatus("Imported.");
+    } catch(e){ setStatus(e.message || String(e)); }
+    ev.target.value = "";
+  });
+
+  // Persist key
+  $("apiKey").addEventListener("input", () => {
+    const s = loadState();
+    s.key = $("apiKey").value || "";
+    saveState(s);
+  });
+
+  // ---- Init
+  (async function init(){
+    const s = loadState();
+    $("apiKey").value = s.key || "";
+
+    try {
+      setStatus("Loading models…");
+      const meta = await fetchModels();
+      renderModelOptions(meta);
+      updateVideoHints();
+      setStatus("Ready.");
+    } catch(e){
+      // Fallback if model endpoint fails
+      $("model").innerHTML = `
+        <option value="flux">flux</option>
+        <option value="turbo">turbo</option>
+        <option value="kontext">kontext</option>
+        <option value="seedream">seedream</option>
+        <option value="gptimage">gptimage</option>
+      `;
+      $("vModel").innerHTML = `
+        <option value="veo">veo</option>
+        <option value="seedance">seedance</option>
+        <option value="seedance-pro">seedance-pro</option>
+      `;
+      updateVideoHints();
+      setStatus("Couldn’t load model list; using fallback models.");
+    }
+  })();
+</script>
+
+</body>
+</html>
